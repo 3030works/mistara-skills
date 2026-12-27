@@ -33,6 +33,7 @@ If one is missing, stop and ask the user to add it to the project's environment.
 | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | An invoice, quotation, receipt, payslip, certificate, contract, sales report or shipping label with the standard layout | A ready-made template. See [references/ready-made.md](references/ready-made.md) |
 | A custom layout                                                                                                         | Your own template. Use the mistara-templates skill                              |
+| A template the team made and published in the dashboard                                                                 | Its ID as `template`, or `<ID>@7` to stay on version 7. No `language`           |
 | An existing HTML page                                                                                                   | `html` and `files`. See [references/html.md](references/html.md)                |
 
 ## 3. Write the code

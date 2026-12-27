@@ -24,7 +24,7 @@ A template is JSON made of blocks. It is sent in the `template` field with `data
 - Every field in a shown block is required. Guard optional ones with `show_if`, and optional tables with `show_if` on the same field as `rows`.
 - Give amount columns enough width. A request is rejected when an amount, date or word is wider than its column.
 - Every block `id` is unique in the whole template.
-- Keep the template in the project as a file and send it with each request. Mistara does not save it.
+- Keep the template in the project as a file and send it with each request. If the team made and published it in the dashboard instead, send only its ID as `template`.
 
 ## Check it
 

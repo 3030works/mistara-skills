@@ -20,25 +20,44 @@ The API address is in `MISTARA_URL`. Call it from your server, not from a browse
 
 ## The request body
 
-The body is one JSON object, at most 10 MB. Send one of these three.
+The body is one JSON object, at most 10 MB. Send one of these four.
 
-| Body                                                                    | Use                   |
-| ----------------------------------------------------------------------- | --------------------- |
-| `{"html": "…", "files": {…}}`                                           | An HTML page          |
-| `{"template": "invoice", "language": "ar", "data": {…}, "assets": {…}}` | A ready-made template |
-| `{"template": {…}, "data": {…}, "assets": {…}}`                         | Your own template     |
+| Body                                                                    | Use                                             |
+| ----------------------------------------------------------------------- | ----------------------------------------------- |
+| `{"html": "…", "files": {…}}`                                           | An HTML page                                    |
+| `{"template": "invoice", "language": "ar", "data": {…}, "assets": {…}}` | A ready-made template                           |
+| `{"template": "<template ID>", "data": {…}, "assets": {…}}`             | A template saved and published in the dashboard |
+| `{"template": {…}, "data": {…}, "assets": {…}}`                         | Your own template                               |
 
-| Field      | Type                            | Meaning                                                     |
-| ---------- | ------------------------------- | ----------------------------------------------------------- |
-| `html`     | string, not blank               | The page. Cannot be sent together with `template`           |
-| `files`    | object                          | Optional, with `html`. File name to base64                  |
-| `template` | string or object                | A ready-made name, or your own template                     |
-| `language` | `"ar"`, `"en"` or `"bilingual"` | Required with a ready-made name. Not allowed otherwise      |
-| `data`     | object                          | Required with `template`                                    |
-| `assets`   | object                          | Optional, with `template`. Image name to base64 PNG or JPEG |
-| `deliver`  | `"link"` or `"webhook"`         | Optional. Without it, the response is the PDF               |
+| Field      | Type                            | Meaning                                                        |
+| ---------- | ------------------------------- | -------------------------------------------------------------- |
+| `html`     | string, not blank               | The page. Cannot be sent together with `template`              |
+| `files`    | object                          | Optional, with `html`. File name to base64                     |
+| `template` | string or object                | A ready-made name, a saved template's ID, or your own template |
+| `language` | `"ar"`, `"en"` or `"bilingual"` | Required with a ready-made name. Not allowed otherwise         |
+| `data`     | object                          | Required with `template`                                       |
+| `assets`   | object                          | Optional, with `template`. Image name to base64 PNG or JPEG    |
+| `deliver`  | `"link"` or `"webhook"`         | Optional. Without it, the response is the PDF                  |
 
 Unknown fields are rejected. Your data is passed on byte for byte, so `1.10` stays `1.10`.
+
+## Use a saved template
+
+Templates made in the dashboard editor are saved there. Publish one, copy its ID, and send the ID as `template`:
+
+```json
+{
+  "template": "01a2b3c4-5d6e-7f80-9a1b-2c3d4e5f6071",
+  "data": { "customer": { "name": "شركة النيل" } }
+}
+```
+
+- `"template": "<template ID>"` uses the latest published version.
+- `"template": "<template ID>@7"` always uses version 7, so you can test a new version before you switch to it.
+- Saving a draft never changes your documents. Only publishing does.
+- The latest 50 versions of each template are kept. A request that names an older one gets `template_version_not_found`.
+- Test and live keys use the same published versions.
+- Images still come from `assets` in each request.
 
 ## Responses
 
@@ -50,7 +69,7 @@ Unknown fields are rejected. Your data is passed on byte for byte, so `1.10` sta
 
 Any other status is an error with a JSON body. Check the status before you save the response as a PDF. A request can take up to 90 seconds, so set your client's timeout a little above that.
 
-With `"deliver": "webhook"`, only the fields of the request are checked before the `202`. Errors in your template or data arrive later as `document.failed`.
+With `"deliver": "webhook"`, only the fields of the request are checked before the `202`. Errors in your template or data arrive later as `document.failed`. A saved template is looked up before the `202`, and the document uses the version that was the latest at that moment.
 
 `expires_at` is a UTC time such as `2026-03-10T12:00:00Z`.
 
@@ -148,36 +167,38 @@ Every error has a status, and a JSON body with the same shape.
 
 ### Codes
 
-| Status | `code`                   | Meaning                                                                           | What to do                                                     |
-| ------ | ------------------------ | --------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| 400    | `bad_request`            | The request cannot be read, for example the body is not valid JSON                | Fix the request                                                |
-| 401    | `unauthorized`           | No valid API key                                                                  | Check the key                                                  |
-| 404    | `not_found`              | No such address, or the link or document is not available                         | Check the address. Make the document again if the link expired |
-| 405    | `method_not_allowed`     | The address does not take that method                                             | Use the right method                                           |
-| 408    | `request_timeout`        | The body took too long to arrive                                                  | Retry                                                          |
-| 409    | `idempotency_key_reused` | The `Idempotency-Key` was used with a different body                              | Use a new key, or send the first body again                    |
-| 413    | `request_too_large`      | The body is over 10 MB, or its JSON or form is too complex                        | Send less                                                      |
-| 415    | `unsupported_media_type` | The body is not sent as JSON                                                      | Set `Content-Type: application/json`                           |
-| 422    | `invalid_request`        | A field is missing, unknown or has the wrong kind of value                        | Fix the named fields                                           |
-| 422    | `invalid_template`       | The template is not valid                                                         | Fix the template                                               |
-| 422    | `invalid_data`           | The data does not fit the template                                                | Fix the named fields                                           |
-| 422    | `invalid_block`          | A block cannot be drawn, for example its image was not sent or is not PNG or JPEG | Fix the block named in the message                             |
-| 422    | `layout_failed`          | The document cannot be laid out                                                   | Make content narrower or shorter, or columns wider             |
-| 422    | `invalid_file`           | An asset or file is not valid base64, or a file has a bad name or type            | Fix the file                                                   |
-| 422    | `unavailable_links`      | HTML: the page uses a link that was not sent                                      | Send the file in `files`                                       |
-| 422    | `print_failed`           | HTML: the browser could not print the page                                        | Simplify the page, stop endless changes by scripts             |
-| 422    | `page_limit`             | Too many pages                                                                    | Split the document                                             |
-| 422    | `time_limit`             | Drawing took too long                                                             | Make the document smaller                                      |
-| 422    | `memory_limit`           | The document needs too much memory                                                | Make the document or its images smaller                        |
-| 422    | `output_limit`           | The PDF, or what the page produces, is too large                                  | Use smaller images                                             |
-| 429    | `rate_limited`           | Too many requests, opened links or wrong keys                                     | Wait for `Retry-After`                                         |
-| 429    | `concurrency_limited`    | Two documents are already being made for your team                                | Wait for `Retry-After`                                         |
-| 429    | `too_many_waiting`       | 100 documents are already waiting to be made for your team                        | Wait for `Retry-After`                                         |
-| 500    | `server_error`           | Something went wrong on our side                                                  | Retry                                                          |
-| 502    | `renderer_failed`        | The document could not be made on our side                                        | Retry                                                          |
-| 503    | `unavailable`            | The service is busy, or a link's file cannot be stored or read                    | Wait for `Retry-After`, then retry                             |
-| 503    | `timed_out`              | The whole request took too long                                                   | Wait for `Retry-After`, then retry                             |
-| 504    | `renderer_timed_out`     | Making the document took too long                                                 | Retry                                                          |
+| Status | `code`                       | Meaning                                                                           | What to do                                                     |
+| ------ | ---------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| 400    | `bad_request`                | The request cannot be read, for example the body is not valid JSON                | Fix the request                                                |
+| 401    | `unauthorized`               | No valid API key                                                                  | Check the key                                                  |
+| 404    | `not_found`                  | No such address, or the link or document is not available                         | Check the address. Make the document again if the link expired |
+| 405    | `method_not_allowed`         | The address does not take that method                                             | Use the right method                                           |
+| 408    | `request_timeout`            | The body took too long to arrive                                                  | Retry                                                          |
+| 409    | `idempotency_key_reused`     | The `Idempotency-Key` was used with a different body                              | Use a new key, or send the first body again                    |
+| 413    | `request_too_large`          | The body is over 10 MB, or its JSON or form is too complex                        | Send less                                                      |
+| 415    | `unsupported_media_type`     | The body is not sent as JSON                                                      | Set `Content-Type: application/json`                           |
+| 422    | `invalid_request`            | A field is missing, unknown or has the wrong kind of value                        | Fix the named fields                                           |
+| 422    | `invalid_template`           | The template is not valid                                                         | Fix the template                                               |
+| 422    | `template_not_published`     | The saved template has never been published                                       | Publish it in the dashboard                                    |
+| 422    | `template_version_not_found` | The saved template has no such version. Only the latest 50 are kept               | Use a newer version, or leave out the number                   |
+| 422    | `invalid_data`               | The data does not fit the template                                                | Fix the named fields                                           |
+| 422    | `invalid_block`              | A block cannot be drawn, for example its image was not sent or is not PNG or JPEG | Fix the block named in the message                             |
+| 422    | `layout_failed`              | The document cannot be laid out                                                   | Make content narrower or shorter, or columns wider             |
+| 422    | `invalid_file`               | An asset or file is not valid base64, or a file has a bad name or type            | Fix the file                                                   |
+| 422    | `unavailable_links`          | HTML: the page uses a link that was not sent                                      | Send the file in `files`                                       |
+| 422    | `print_failed`               | HTML: the browser could not print the page                                        | Simplify the page, stop endless changes by scripts             |
+| 422    | `page_limit`                 | Too many pages                                                                    | Split the document                                             |
+| 422    | `time_limit`                 | Drawing took too long                                                             | Make the document smaller                                      |
+| 422    | `memory_limit`               | The document needs too much memory                                                | Make the document or its images smaller                        |
+| 422    | `output_limit`               | The PDF, or what the page produces, is too large                                  | Use smaller images                                             |
+| 429    | `rate_limited`               | Too many requests, opened links or wrong keys                                     | Wait for `Retry-After`                                         |
+| 429    | `concurrency_limited`        | Two documents are already being made for your team                                | Wait for `Retry-After`                                         |
+| 429    | `too_many_waiting`           | 100 documents are already waiting to be made for your team                        | Wait for `Retry-After`                                         |
+| 500    | `server_error`               | Something went wrong on our side                                                  | Retry                                                          |
+| 502    | `renderer_failed`            | The document could not be made on our side                                        | Retry                                                          |
+| 503    | `unavailable`                | The service is busy, or a link's file cannot be stored or read                    | Wait for `Retry-After`, then retry                             |
+| 503    | `timed_out`                  | The whole request took too long                                                   | Wait for `Retry-After`, then retry                             |
+| 504    | `renderer_timed_out`         | Making the document took too long                                                 | Retry                                                          |
 
 ### Which errors to retry
 

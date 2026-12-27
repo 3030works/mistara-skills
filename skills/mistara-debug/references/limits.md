@@ -28,6 +28,10 @@ A request refused because two documents are running still counts toward the 60. 
 
 | Limit                                      | Value                 |
 | ------------------------------------------ | --------------------- |
+| Saved templates, per team                  | 200                   |
+| Size of a saved template                   | 1 MB                  |
+| Published versions kept, per template      | The latest 50         |
+| All published versions, per team           | 1 GB                  |
 | Custom page width and height               | 10 to 5000 mm         |
 | Block sizes                                | Above 0, at most 5000 |
 | Field path                                 | 200 bytes             |
