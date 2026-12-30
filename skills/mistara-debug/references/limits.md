@@ -13,6 +13,8 @@ Limits for a team apply to test and live keys together.
 | Time for a whole request                                  | 90 seconds | `503` `timed_out`           |
 | Fields listed in one error                                | 100        |                             |
 
+Uploaded images count toward the 10 MB of each document at about 1.34 times their size, so a template with 5 MB of them leaves about 3 MB for the request's own data and images.
+
 A request refused because two documents are running still counts toward the 60. A `"deliver": "webhook"` request is accepted while two documents are running, and its document takes one of the two places when it is made. If a connection drops or a request times out, its document can keep its place for up to 3 minutes.
 
 ## Documents
@@ -26,19 +28,22 @@ A request refused because two documents are running still counts toward the 60. 
 
 ## Templates and files
 
-| Limit                                      | Value                 |
-| ------------------------------------------ | --------------------- |
-| Saved templates, per team                  | 200                   |
-| Size of a saved template                   | 1 MB                  |
-| Published versions kept, per template      | The latest 50         |
-| All published versions, per team           | 1 GB                  |
-| Custom page width and height               | 10 to 5000 mm         |
-| Block sizes                                | Above 0, at most 5000 |
-| Field path                                 | 200 bytes             |
-| Barcode content                            | 80 characters         |
-| Whole digits in an amount written in words | 15                    |
-| HTML file name                             | 200 characters        |
-| Time for scripts in an HTML page           | About 5 seconds       |
+| Limit                                      | Value                           |
+| ------------------------------------------ | ------------------------------- |
+| Saved templates, per team                  | 200                             |
+| Size of a saved template                   | 1 MB                            |
+| Uploaded images, per team                  | 50                              |
+| Size of an uploaded image                  | 1 MB and 3,000 pixels on a side |
+| Uploaded images in one template            | 5 MB together                   |
+| Published versions kept, per template      | The latest 50                   |
+| All published versions, per team           | 1 GB                            |
+| Custom page width and height               | 10 to 5000 mm                   |
+| Block sizes                                | Above 0, at most 5000           |
+| Field path                                 | 200 bytes                       |
+| Barcode content                            | 80 characters                   |
+| Whole digits in an amount written in words | 15                              |
+| HTML file name                             | 200 characters                  |
+| Time for scripts in an HTML page           | About 5 seconds                 |
 
 ## Retries, links and keys
 

@@ -57,7 +57,7 @@ Templates made in the dashboard editor are saved there. Publish one, copy its ID
 - Saving a draft never changes your documents. Only publishing does.
 - The latest 50 versions of each template are kept. A request that names an older one gets `template_version_not_found`.
 - Test and live keys use the same published versions.
-- Images still come from `assets` in each request.
+- Images come from `assets` in each request, except the ones uploaded in the dashboard and chosen in the template, which Mistara adds itself. An image sent in `assets` under the same name wins.
 
 ## Responses
 

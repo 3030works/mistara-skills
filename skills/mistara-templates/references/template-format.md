@@ -138,6 +138,8 @@ To make a list optional, put `show_if` on the table with the same field as `rows
 
 `asset` is a name in the request's `assets` object. The value there is a PNG or JPEG file written as base64. The height follows from the image's shape.
 
+A template saved in the dashboard can use an uploaded image instead. Choose it in the image block's settings in the editor, and `asset` becomes `uploaded:` followed by the image's ID. Mistara adds the image when a document is made from the saved template, so the request does not send it. An image sent in `assets` under the same name wins. An uploaded image works only with saved templates, not with a template sent in the request. Upload images in the dashboard; there is no API key endpoint for it. Each image is a PNG or JPEG of at most 1 MB and 3,000 pixels on a side, a team keeps at most 50, and one template can use at most 5 MB of them.
+
 ### Columns
 
 ```json
