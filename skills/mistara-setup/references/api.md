@@ -2,11 +2,11 @@
 
 There are three endpoints: make a document, download it from its link, and delete the link early.
 
-| Method and path                          | Key | Does                                          |
-| ---------------------------------------- | --- | --------------------------------------------- |
-| `POST /api/v1/documents`                 | yes | Makes a PDF                                   |
-| `GET /api/v1/documents/{id}/file?code=…` | no  | Shows a PDF behind a download link            |
-| `DELETE /api/v1/documents/{id}`          | yes | Deletes a download link or a waiting document |
+| Method and path                          | Key | Does                                                      |
+| ---------------------------------------- | --- | --------------------------------------------------------- |
+| `POST /api/v1/documents`                 | yes | Makes a PDF                                               |
+| `GET /api/v1/documents/{id}/file?code=…` | no  | Shows a PDF behind a download link                        |
+| `DELETE /api/v1/documents/{id}`          | yes | Deletes a download link or waiting document, and its copy |
 
 The API address is in `MISTARA_URL`. Call it from your server, not from a browser, so that your key stays secret.
 
@@ -75,7 +75,9 @@ With `"deliver": "webhook"`, only the fields of the request are checked before t
 
 ## Delete a document
 
-`DELETE /api/v1/documents/{id}` answers `204`. Use a key of the same team and the same mode as the one that made the document. Anything else is a `404`, and so is a link that has already expired.
+`DELETE /api/v1/documents/{id}` answers `204`. Use a key of the same team and the same mode as the one that made the document. It also deletes the copy kept by your team's storage, even after the link has expired. That copy stops opening at once, and its file is removed from storage within a few minutes. Anything else is a `404`, and so is an expired link with no kept copy.
+
+Anyone who can create API keys, developers included, can delete copies this way with a key of the same mode. Only owners and admins can open copies, or delete them in the dashboard. A PDF returned in the response has no ID in the answer, so an owner or admin deletes its copy in the dashboard.
 
 ## Retry safely with Idempotency-Key
 
@@ -84,7 +86,7 @@ Add an `Idempotency-Key` header to repeat a request without counting a second do
 - It has 1 to 255 visible ASCII characters and is sent once.
 - It belongs to your team and key mode. It is remembered for 24 hours from the first document it made. Retries do not extend this.
 - Retry with exactly the same body, byte for byte. The same JSON with other spacing or field order is a different body.
-- The same key with the same body makes the PDF again. The PDF itself is not stored.
+- The same key with the same body makes the PDF again. The earlier PDF is not replayed.
 - The same key with a different body is a `409` with the code `idempotency_key_reused`.
 - A request that fails leaves the key free, so you can correct it and use the same key.
 - If two different requests use a new key at the same time, one gets the PDF and the other the `409`.
@@ -93,7 +95,7 @@ With `"deliver": "link"`, a retry makes a new link. Earlier links keep working u
 
 ## What is kept
 
-A PDF returned in the response is not stored. A download link keeps the PDF for 24 hours. A waiting webhook request is kept encrypted until the document is made or given up.
+A PDF returned in the response is not stored unless your team has turned storage on. An owner or admin can keep a copy of each new PDF for 24 hours, 7, 30 or 90 days, up to 5 GB or 50,000 PDFs per team, whichever comes first. A deleted copy stops opening at once, and its file is removed from storage within a few minutes. Every document also gets a history line for 90 days, with the time, the key mode, the result and what happened to the copy, and nothing about its contents. A download link keeps the PDF for 24 hours. A waiting webhook request is kept encrypted until the document is made or given up.
 
 ## Example
 
@@ -145,7 +147,7 @@ DELETE /api/v1/documents/{id}
 Authorization: Bearer mst_test_…
 ```
 
-The answer is `204` and the link stops at once. Use a key of the same team and mode as the one that made the document. Anything else, including an expired link, answers `404`.
+The answer is `204` and the link stops at once. A copy kept by your team's storage is deleted too: it stops opening at once, and its file is removed from storage within a few minutes. Use a key of the same team and mode as the one that made the document. Anything else, including an expired link with no kept copy, answers `404`.
 
 ### Retries
 

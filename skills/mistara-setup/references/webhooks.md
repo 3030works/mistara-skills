@@ -101,7 +101,7 @@ The **Delivery log** on the **Webhooks** page shows each message and its tries, 
 
 ## What is kept
 
-A waiting request is stored encrypted until the document is made or given up, at most 1 hour. The finished PDF is kept for 24 hours, like any download link.
+A waiting request is stored encrypted until the document is made or given up, at most 1 hour. The finished PDF is kept for 24 hours, like any download link. If your team has turned storage on, a copy is also kept for the time you chose: 24 hours, 7, 30 or 90 days.
 
 ## Receiver examples
 
