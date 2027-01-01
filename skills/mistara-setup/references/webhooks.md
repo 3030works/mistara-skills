@@ -10,7 +10,7 @@ Copy the signing secret, which starts with `whsec_`. It is shown once. **Replace
 
 The address must:
 
-- use `https://` and be at most 2,048 characters;
+- use `https://` on port 443 and be at most 2,048 characters;
 - have no user name, password or `#` part, and no spaces;
 - lead to a public address, not `localhost` or a private network.
 
