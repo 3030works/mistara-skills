@@ -46,7 +46,7 @@ Follow the project's conventions.
 - Read the address and key the way the project reads its other configuration. Add the two names, without values, to the project's example environment file.
 - Set a timeout of about 100 seconds and check the status before using the body as a PDF.
 - On an error, raise or log the `code` and `fields` with the record's ID. Never log the key or the request body.
-- Send an `Idempotency-Key` built from the record's ID and version. Retry only 408, 429 and 5xx, a few times, after `Retry-After`, with the same key and the same body bytes.
+- Send an `Idempotency-Key` built from the record's ID and version. Retry only 408, 429 and 5xx, a few times, after `Retry-After`, with the same key and the same body bytes. For `link_storage_full`, delete a link or ask for the PDF in the response instead of waiting.
 
 [references/api.md](references/api.md) has the request, responses, download links and errors. To have documents made in the background, see [references/webhooks.md](references/webhooks.md).
 

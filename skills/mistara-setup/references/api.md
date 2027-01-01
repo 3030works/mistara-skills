@@ -95,7 +95,7 @@ With `"deliver": "link"`, a retry makes a new link. Earlier links keep working u
 
 ## What is kept
 
-A PDF returned in the response is not stored unless your team has turned storage on. An owner or admin can keep a copy of each new PDF for 24 hours, 7, 30 or 90 days, up to 5 GB or 50,000 PDFs per team, whichever comes first. A deleted copy stops opening at once, and its file is removed from storage within a few minutes. Every document also gets a history line for 90 days, with the time, the key mode, the result and what happened to the copy, and nothing about its contents. A download link keeps the PDF for 24 hours. A waiting webhook request is kept encrypted until the document is made or given up.
+A PDF returned in the response is not stored unless your team has turned storage on. An owner or admin can keep a copy of each new PDF for 24 hours, 7, 30 or 90 days, up to 5 GB or 50,000 PDFs per team, whichever comes first. A deleted copy stops opening at once, and its file is removed from storage within a few minutes. Every document also gets a history line for 90 days, with the time, the key mode, the result and what happened to the copy, and nothing about its contents. Failed requests add at most 1,000 history lines per team each day (UTC), test and live together. Past that they still get their normal error answer. Documents that succeed, and webhook documents that were accepted and then failed, are always recorded. A download link keeps the PDF for 24 hours. A waiting webhook request is kept encrypted until the document is made or given up.
 
 ## Example
 
@@ -129,6 +129,8 @@ Add `"deliver": "link"` to a request to get a link instead of the PDF. Use it wh
 ```
 
 The status is `201`. The `url` shows the PDF to anyone who has it, without an account or a key, until `expires_at`, 24 hours after it was made. Treat it like a password.
+
+The files behind your team's links that have not expired can add up to 5 GB. Past that the answer is `429` `link_storage_full`. Delete links you no longer need, wait for some to expire, or ask for the PDF in the response.
 
 ### Download
 
@@ -169,44 +171,46 @@ Every error has a status, and a JSON body with the same shape.
 
 ### Codes
 
-| Status | `code`                       | Meaning                                                                           | What to do                                                     |
-| ------ | ---------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| 400    | `bad_request`                | The request cannot be read, for example the body is not valid JSON                | Fix the request                                                |
-| 401    | `unauthorized`               | No valid API key                                                                  | Check the key                                                  |
-| 404    | `not_found`                  | No such address, or the link or document is not available                         | Check the address. Make the document again if the link expired |
-| 405    | `method_not_allowed`         | The address does not take that method                                             | Use the right method                                           |
-| 408    | `request_timeout`            | The body took too long to arrive                                                  | Retry                                                          |
-| 409    | `idempotency_key_reused`     | The `Idempotency-Key` was used with a different body                              | Use a new key, or send the first body again                    |
-| 413    | `request_too_large`          | The body is over 10 MB, or its JSON or form is too complex                        | Send less                                                      |
-| 415    | `unsupported_media_type`     | The body is not sent as JSON                                                      | Set `Content-Type: application/json`                           |
-| 422    | `invalid_request`            | A field is missing, unknown or has the wrong kind of value                        | Fix the named fields                                           |
-| 422    | `invalid_template`           | The template is not valid                                                         | Fix the template                                               |
-| 422    | `template_not_published`     | The saved template has never been published                                       | Publish it in the dashboard                                    |
-| 422    | `template_version_not_found` | The saved template has no such version. Only the latest 50 are kept               | Use a newer version, or leave out the number                   |
-| 422    | `invalid_data`               | The data does not fit the template                                                | Fix the named fields                                           |
-| 422    | `invalid_block`              | A block cannot be drawn, for example its image was not sent or is not PNG or JPEG | Fix the block named in the message                             |
-| 422    | `layout_failed`              | The document cannot be laid out                                                   | Make content narrower or shorter, or columns wider             |
-| 422    | `invalid_file`               | An asset or file is not valid base64, or a file has a bad name or type            | Fix the file                                                   |
-| 422    | `unavailable_links`          | HTML: the page uses a link that was not sent                                      | Send the file in `files`                                       |
-| 422    | `print_failed`               | HTML: the browser could not print the page                                        | Simplify the page, stop endless changes by scripts             |
-| 422    | `page_limit`                 | Too many pages                                                                    | Split the document                                             |
-| 422    | `time_limit`                 | Drawing took too long                                                             | Make the document smaller                                      |
-| 422    | `memory_limit`               | The document needs too much memory                                                | Make the document or its images smaller                        |
-| 422    | `output_limit`               | The PDF, or what the page produces, is too large                                  | Use smaller images                                             |
-| 429    | `rate_limited`               | Too many requests, opened links or wrong keys                                     | Wait for `Retry-After`                                         |
-| 429    | `concurrency_limited`        | Two documents are already being made for your team                                | Wait for `Retry-After`                                         |
-| 429    | `too_many_waiting`           | 100 documents are already waiting to be made for your team                        | Wait for `Retry-After`                                         |
-| 500    | `server_error`               | Something went wrong on our side                                                  | Retry                                                          |
-| 502    | `renderer_failed`            | The document could not be made on our side                                        | Retry                                                          |
-| 503    | `unavailable`                | The service is busy, or a link's file cannot be stored or read                    | Wait for `Retry-After`, then retry                             |
-| 503    | `timed_out`                  | The whole request took too long                                                   | Wait for `Retry-After`, then retry                             |
-| 504    | `renderer_timed_out`         | Making the document took too long                                                 | Retry                                                          |
+| Status | `code`                       | Meaning                                                                            | What to do                                                     |
+| ------ | ---------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| 400    | `bad_request`                | The request cannot be read, for example the body is not valid JSON                 | Fix the request                                                |
+| 401    | `unauthorized`               | No valid API key                                                                   | Check the key                                                  |
+| 404    | `not_found`                  | No such address, or the link or document is not available                          | Check the address. Make the document again if the link expired |
+| 405    | `method_not_allowed`         | The address does not take that method                                              | Use the right method                                           |
+| 408    | `request_timeout`            | The body took too long to arrive                                                   | Retry                                                          |
+| 409    | `idempotency_key_reused`     | The `Idempotency-Key` was used with a different body                               | Use a new key, or send the first body again                    |
+| 413    | `request_too_large`          | The body is over 10 MB, or its JSON or form is too complex                         | Send less                                                      |
+| 415    | `unsupported_media_type`     | The body is not sent as JSON                                                       | Set `Content-Type: application/json`                           |
+| 422    | `invalid_request`            | A field is missing, unknown or has the wrong kind of value                         | Fix the named fields                                           |
+| 422    | `invalid_template`           | The template is not valid                                                          | Fix the template                                               |
+| 422    | `template_not_published`     | The saved template has never been published                                        | Publish it in the dashboard                                    |
+| 422    | `template_version_not_found` | The saved template has no such version. Only the latest 50 are kept                | Use a newer version, or leave out the number                   |
+| 422    | `invalid_data`               | The data does not fit the template                                                 | Fix the named fields                                           |
+| 422    | `invalid_block`              | A block cannot be drawn, for example its image was not sent or is not PNG or JPEG  | Fix the block named in the message                             |
+| 422    | `layout_failed`              | The document cannot be laid out                                                    | Make content narrower or shorter, or columns wider             |
+| 422    | `invalid_file`               | An asset or file is not valid base64, or a file has a bad name or type             | Fix the file                                                   |
+| 422    | `unavailable_links`          | HTML: the page uses a link that was not sent                                       | Send the file in `files`                                       |
+| 422    | `print_failed`               | HTML: the browser could not print the page                                         | Simplify the page, stop endless changes by scripts             |
+| 422    | `page_limit`                 | Too many pages                                                                     | Split the document                                             |
+| 422    | `time_limit`                 | Drawing took too long                                                              | Make the document smaller                                      |
+| 422    | `memory_limit`               | The document needs too much memory                                                 | Make the document or its images smaller                        |
+| 422    | `output_limit`               | The PDF, or what the page produces, is too large                                   | Use smaller images                                             |
+| 429    | `rate_limited`               | Too many requests, opened links or wrong keys                                      | Wait for `Retry-After`                                         |
+| 429    | `concurrency_limited`        | Both document places your team uses are busy                                       | Wait for `Retry-After`                                         |
+| 429    | `link_storage_full`          | Your team's download links would hold more than 5 GB of files                      | Delete a link, wait, or ask for the PDF in the response        |
+| 429    | `too_many_waiting`           | 100 documents, or 100 MB of requests, are already waiting to be made for your team | Wait for `Retry-After`                                         |
+| 500    | `server_error`               | Something went wrong on our side                                                   | Retry                                                          |
+| 502    | `renderer_failed`            | The document could not be made on our side                                         | Retry                                                          |
+| 503    | `unavailable`                | The service is busy, or a link's file cannot be stored or read                     | Wait for `Retry-After`, then retry                             |
+| 503    | `timed_out`                  | The whole request took too long                                                    | Wait for `Retry-After`, then retry                             |
+| 504    | `renderer_timed_out`         | Making the document took too long                                                  | Retry                                                          |
 
 ### Which errors to retry
 
 Retry `408`, `429`, `500`, `502`, `503` and `504`. Do not retry any other `4xx`: the same request will fail again.
 
 - Wait for the number of seconds in `Retry-After` when it is present. Otherwise wait longer after each try.
+- For `link_storage_full` that wait can be a day. Delete a link, or ask for the PDF in the response, instead of waiting.
 - Stop after a few tries.
 - Send the same `Idempotency-Key` and the same body, so that a document that was made is not counted twice. See Retry safely with Idempotency-Key above.
 
@@ -214,11 +218,12 @@ Retry `408`, `429`, `500`, `502`, `503` and `504`. Do not retry any other `4xx`:
 
 A `document.failed` webhook carries only a `code`. It can be one of the `422` codes above, `request_too_large`, `idempotency_key_reused`, or one of these.
 
-| `code`          | Meaning                                           |
-| --------------- | ------------------------------------------------- |
-| `render_failed` | Making the document failed five times on our side |
-| `expired`       | The document was not made within 1 hour           |
-| `server_error`  | The waiting request could not be read on our side |
+| `code`              | Meaning                                                                 |
+| ------------------- | ----------------------------------------------------------------------- |
+| `render_failed`     | Making the document failed five times on our side                       |
+| `link_storage_full` | The file did not fit under the 5 GB your team's download links can hold |
+| `expired`           | The document was not made within 1 hour                                 |
+| `server_error`      | The waiting request could not be read on our side                       |
 
 To see which field was wrong, send the same request without `"deliver"` and read the response.
 
