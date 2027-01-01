@@ -10,6 +10,7 @@ Every team starts on Sandbox. Live keys make no documents until the team has a p
 
 | Limit                      | Sandbox       | Starter   | Growth    | Scale     |
 | -------------------------- | ------------- | --------- | --------- | --------- |
+| Price a month              | Free          | EGP 590   | EGP 1,990 | EGP 6,900 |
 | Live documents a month     | None          | 2,000     | 10,000    | 50,000    |
 | Extra document             | Not available | EGP 0.40  | EGP 0.25  | EGP 0.16  |
 | Test documents a month     | 200           | Unlimited | Unlimited | Unlimited |
@@ -17,7 +18,7 @@ Every team starts on Sandbox. Live keys make no documents until the team has a p
 | People in the team         | 1             | 3         | 10        | 25        |
 | Longest time PDFs are kept | 24 hours      | 7 days    | 30 days   | 90 days   |
 
-Extra document prices include 14% VAT. A new invitation is refused when the people in the team and the invitations still waiting have reached the limit.
+All prices include 14% VAT. A new invitation is refused when the people in the team and the invitations still waiting have reached the limit.
 
 A bigger plan starts at once, with a new month and counts at zero. A smaller one starts when the current month ends. Saved templates and people stay, but no more can be added past its limits. PDFs already kept keep their date. Moving to Sandbox turns extras off.
 
@@ -26,6 +27,22 @@ Documents made in the Playground count as test documents. A month restarts on th
 A live document uses the plan's documents first, then prepaid documents, which never expire, then paid extras. Extras work only on a paid plan, after the owner turns them on and sets a monthly spending limit on the **Plan** page in the dashboard. Sandbox can use prepaid documents but not extras.
 
 When no document is left, the answer is `402` `plan_limit_reached`, and retrying does not help. A direct request is normally refused before the document is made. If another request takes the last document in the meantime, it gets the same answer afterwards. Either way nothing is counted. A `"deliver": "webhook"` request still answers `202`. If nothing is left when its document is made, you get `document.failed` with that code. A retry with a remembered `Idempotency-Key` is neither counted nor refused.
+
+## Buying and paying
+
+An owner buys a plan or prepaid documents on the **Plan** page in the dashboard. The payment page and the billing portal are in English.
+
+A change to a bigger plan is charged in full at once, and unused days of the old month are not credited. A change to a smaller one is charged from the renewal. A cancelled plan works until the end of the paid period. The team then moves to Sandbox, with no live documents except prepaid ones, and extras off.
+
+If a payment fails, the plan's documents work for 7 days from the failure. Paid extras are off until the payment is made, and prepaid documents always work. After 7 days the plan's documents stop until it is paid. An owner pays in the billing portal, opened from the **Plan** page.
+
+| Prepaid documents | Price     |
+| ----------------- | --------- |
+| 1,000             | EGP 450   |
+| 5,000             | EGP 1,900 |
+| 20,000            | EGP 6,000 |
+
+Prepaid documents never expire. A refunded pack removes the refunded share of its documents, and the balance never goes below zero.
 
 ## Requests
 
