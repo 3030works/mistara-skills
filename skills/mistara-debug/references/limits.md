@@ -1,8 +1,31 @@
 # Limits
 
-Limits for a team apply to test and live keys together. The limit on documents made at once can count several teams together.
+Limits for a team apply to test and live keys together, except the plan's documents each month, which are counted separately for each. The limit on documents made at once can count several teams together.
 
 For a limit per minute, hour or day, the full amount is available at once and then refills evenly over that time, except wrong API keys, which are counted for each clock minute.
+
+## Plans
+
+Every team starts on Sandbox. Live keys make no documents until the team has a paid plan or prepaid documents.
+
+| Limit                      | Sandbox       | Starter   | Growth    | Scale     |
+| -------------------------- | ------------- | --------- | --------- | --------- |
+| Live documents a month     | None          | 2,000     | 10,000    | 50,000    |
+| Extra document             | Not available | EGP 0.40  | EGP 0.25  | EGP 0.16  |
+| Test documents a month     | 200           | Unlimited | Unlimited | Unlimited |
+| Saved templates            | 3             | 10        | Up to 200 | Up to 200 |
+| People in the team         | 1             | 3         | 10        | 25        |
+| Longest time PDFs are kept | 24 hours      | 7 days    | 30 days   | 90 days   |
+
+Extra document prices include 14% VAT. A new invitation is refused when the people in the team and the invitations still waiting have reached the limit.
+
+A bigger plan starts at once, with a new month and counts at zero. A smaller one starts when the current month ends. Saved templates and people stay, but no more can be added past its limits. PDFs already kept keep their date. Moving to Sandbox turns extras off.
+
+Documents made in the Playground count as test documents. A month restarts on the day of the month the plan started, or on the last day of a shorter month, in UTC.
+
+A live document uses the plan's documents first, then prepaid documents, which never expire, then paid extras. Extras work only on a paid plan, after the owner turns them on and sets a monthly spending limit on the **Plan** page in the dashboard. Sandbox can use prepaid documents but not extras.
+
+When no document is left, the answer is `402` `plan_limit_reached`, and retrying does not help. A direct request is normally refused before the document is made. If another request takes the last document in the meantime, it gets the same answer afterwards. Either way nothing is counted. A `"deliver": "webhook"` request still answers `202`. If nothing is left when its document is made, you get `document.failed` with that code. A retry with a remembered `Idempotency-Key` is neither counted nor refused.
 
 ## Requests
 
@@ -35,7 +58,7 @@ A request refused because two documents are running still counts toward the 60. 
 
 | Limit                                      | Value                           |
 | ------------------------------------------ | ------------------------------- |
-| Saved templates, per team                  | 200                             |
+| Saved templates, per team                  | 3 to 200, by [plan](#plans)     |
 | Size of a saved template                   | 1 MB                            |
 | Uploaded images, per team                  | 50                              |
 | Size of an uploaded image                  | 1 MB and 3,000 pixels on a side |

@@ -10,6 +10,8 @@ There are three endpoints: make a document, download it from its link, and delet
 
 The API address is in `MISTARA_URL`. Call it from your server, not from a browser, so that your key stays secret.
 
+Live keys make no documents until the team has a paid plan or prepaid documents. How many documents a team can make depends on its plan.
+
 ## Headers
 
 | Header            | Required | Value                                           |
@@ -95,7 +97,7 @@ With `"deliver": "link"`, a retry makes a new link. Earlier links keep working u
 
 ## What is kept
 
-A PDF returned in the response is not stored unless your team has turned storage on. An owner or admin can keep a copy of each new PDF for 24 hours, 7, 30 or 90 days, up to 5 GB or 50,000 PDFs per team, whichever comes first. A deleted copy stops opening at once, and its file is removed from storage within a few minutes. Every document also gets a history line for 90 days, with the time, the key mode, the result and what happened to the copy, and nothing about its contents. Failed requests add at most 1,000 history lines per team each day (UTC), test and live together. Past that they still get their normal error answer. Documents that succeed, and webhook documents that were accepted and then failed, are always recorded. A download link keeps the PDF for 24 hours. A waiting webhook request is kept encrypted until the document is made or given up.
+A PDF returned in the response is not stored unless your team has turned storage on. An owner or admin can keep a copy of each new PDF for 24 hours, 7, 30 or 90 days, as far as the team's plan allows, up to 5 GB or 50,000 PDFs per team, whichever comes first. A deleted copy stops opening at once, and its file is removed from storage within a few minutes. Every document also gets a history line for 90 days, with the time, the key mode, the result and what happened to the copy, and nothing about its contents. Failed requests add at most 1,000 history lines per team each day (UTC), test and live together. Past that they still get their normal error answer. Documents that succeed, and webhook documents that were accepted and then failed, are always recorded. A download link keeps the PDF for 24 hours. A waiting webhook request is kept encrypted until the document is made or given up.
 
 ## Example
 
@@ -175,6 +177,7 @@ Every error has a status, and a JSON body with the same shape.
 | ------ | ---------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------- |
 | 400    | `bad_request`                | The request cannot be read, for example the body is not valid JSON                 | Fix the request                                                |
 | 401    | `unauthorized`               | No valid API key                                                                   | Check the key                                                  |
+| 402    | `plan_limit_reached`         | No live documents left, or the month's Sandbox test documents are used up          | Do not retry. Tell the user                                    |
 | 404    | `not_found`                  | No such address, or the link or document is not available                          | Check the address. Make the document again if the link expired |
 | 405    | `method_not_allowed`         | The address does not take that method                                              | Use the right method                                           |
 | 408    | `request_timeout`            | The body took too long to arrive                                                   | Retry                                                          |
@@ -211,6 +214,7 @@ Retry `408`, `429`, `500`, `502`, `503` and `504`. Do not retry any other `4xx`:
 
 - Wait for the number of seconds in `Retry-After` when it is present. Otherwise wait longer after each try.
 - For `link_storage_full` that wait can be a day. Delete a link, or ask for the PDF in the response, instead of waiting.
+- Retrying a `402` `plan_limit_reached` does not help.
 - Stop after a few tries.
 - Send the same `Idempotency-Key` and the same body, so that a document that was made is not counted twice. See Retry safely with Idempotency-Key above.
 
@@ -218,12 +222,13 @@ Retry `408`, `429`, `500`, `502`, `503` and `504`. Do not retry any other `4xx`:
 
 A `document.failed` webhook carries only a `code`. It can be one of the `422` codes above, `request_too_large`, `idempotency_key_reused`, or one of these.
 
-| `code`              | Meaning                                                                 |
-| ------------------- | ----------------------------------------------------------------------- |
-| `render_failed`     | Making the document failed five times on our side                       |
-| `link_storage_full` | The file did not fit under the 5 GB your team's download links can hold |
-| `expired`           | The document was not made within 1 hour                                 |
-| `server_error`      | The waiting request could not be read on our side                       |
+| `code`               | Meaning                                                                 |
+| -------------------- | ----------------------------------------------------------------------- |
+| `render_failed`      | Making the document failed five times on our side                       |
+| `link_storage_full`  | The file did not fit under the 5 GB your team's download links can hold |
+| `plan_limit_reached` | No document was left for your team when this one was to be made         |
+| `expired`            | The document was not made within 1 hour                                 |
+| `server_error`       | The waiting request could not be read on our side                       |
 
 To see which field was wrong, send the same request without `"deliver"` and read the response.
 

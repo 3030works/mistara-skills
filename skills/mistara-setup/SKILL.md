@@ -46,7 +46,7 @@ Follow the project's conventions.
 - Read the address and key the way the project reads its other configuration. Add the two names, without values, to the project's example environment file.
 - Set a timeout of about 100 seconds and check the status before using the body as a PDF.
 - On an error, raise or log the `code` and `fields` with the record's ID. Never log the key or the request body.
-- Send an `Idempotency-Key` built from the record's ID and version. Retry only 408, 429 and 5xx, a few times, after `Retry-After`, with the same key and the same body bytes. For `link_storage_full`, delete a link or ask for the PDF in the response instead of waiting.
+- Send an `Idempotency-Key` built from the record's ID and version. Retry only 408, 429 and 5xx, a few times, after `Retry-After`, with the same key and the same body bytes. For `link_storage_full`, delete a link or ask for the PDF in the response instead of waiting. Never retry `402` `plan_limit_reached`: the team has no documents left.
 
 [references/api.md](references/api.md) has the request, responses, download links and errors. To have documents made in the background, see [references/webhooks.md](references/webhooks.md).
 
@@ -56,5 +56,7 @@ Follow the project's conventions.
 2. Make one real document with the test key.
 3. Open the PDF, or render a page to an image and look at it: Arabic letters are joined, columns run from right to left, totals match the records.
 4. Check that no key is written in the code. List file names only, so that no key is printed: `grep -rIl --exclude='.env*' --exclude-dir=node_modules --exclude-dir=.git mst_ .`. A file that only names the prefix, such as `AGENTS.md`, is fine.
+
+Tell the user this before they go to production: live keys make no documents until the team has a paid plan or prepaid documents.
 
 Keep the change small. Do not add queues, storage or settings the user did not ask for.

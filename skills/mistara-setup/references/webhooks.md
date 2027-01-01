@@ -24,6 +24,8 @@ The request answers `202` with the document's ID. The key's mode needs an addres
 { "id": "0b6f6a52-0000-4000-8000-000000000001" }
 ```
 
+The request is accepted even when the team has no documents left. If none is left when the document is made, the message is `document.failed` with `plan_limit_reached`.
+
 ## Messages
 
 Each message is a `POST` with a JSON body. `timestamp` is when the message was recorded.
@@ -101,7 +103,7 @@ The **Delivery log** on the **Webhooks** page shows each message and its tries, 
 
 ## What is kept
 
-A waiting request is stored encrypted until the document is made or given up, at most 1 hour. The finished PDF is kept for 24 hours, like any download link. If your team has turned storage on, a copy is also kept for the time you chose: 24 hours, 7, 30 or 90 days.
+A waiting request is stored encrypted until the document is made or given up, at most 1 hour. The finished PDF is kept for 24 hours, like any download link. If your team has turned storage on, a copy is also kept for the time you chose: 24 hours, 7, 30 or 90 days, as far as the team's plan allows.
 
 ## Receiver examples
 
